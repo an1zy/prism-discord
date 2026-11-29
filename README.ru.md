@@ -1,123 +1,71 @@
 <div align="center">
 
-<img src="assets/logo.png" alt="PRISM Logo" width="180" style="border-radius: 36px; margin-bottom: 12px;"/>
+# ● prism-discord
+### *Командный центр, конструктор эмбедов и автоматизация ботов Discord*
 
-```
-    ____  ____  _________  __  ___
-   / __ \/ __ \/  _/ ___/ /  |/  /
-  / /_/ / /_/ // / \__ \ / /|_/ / 
- / ____/ _, _// / ___/ // /  / /  
-/_/   /_/ |_/___//____//_/  /_/   
-```
-
-# PRISM
-
-**Командный центр и управление ботами Discord**
-
-*Мощная терминальная студия для создания интерактивных эмбедов, управления флотом ботов и вебхуков Discord, автономных модулей (AutoMod, AI Ассистент, Welcomer, Тикеты с модальными окнами и HTML-транскриптами), автоматических розыгрышей и выдачи ролей по кнопкам и выпадающим спискам.*
-
-<br/>
+[![CI](https://github.com/an1zy/prism-discord/actions/workflows/build.yml/badge.svg?style=for-the-badge)](https://github.com/an1zy/prism-discord/actions/workflows/build.yml)
+[![Python](https://img.shields.io/badge/python-3.9%2B-18181b.svg?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![Platform](https://img.shields.io/badge/platform-win_|_linux_|_mac-18181b.svg?style=for-the-badge)](#)
+[![Release](https://img.shields.io/badge/release-windows_x64-18181b.svg?style=for-the-badge)](https://github.com/an1zy/prism-discord/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-18181b.svg?style=for-the-badge)](LICENSE)
 
 [English](README.md) · **Русский**
 
 <br/>
 
-[![Python](https://img.shields.io/badge/Python-3.9+-EBAF8E?style=for-the-badge&logo=python&logoColor=141414)](https://www.python.org/)
-[![License](https://img.shields.io/badge/License-MIT-white?style=for-the-badge)](LICENSE)
-[![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20%7C%20macOS-1E1F22?style=for-the-badge)](#)
-[![Developer](https://img.shields.io/badge/Author-an1zy-EBAF8E?style=for-the-badge&logo=github&logoColor=141414)](https://github.com/an1zy)
-
-<br/>
-
-[![Download](https://img.shields.io/badge/СКАЧАТЬ_ДЛЯ_WINDOWS-prism__windows__x64.exe-EBAF8E?style=for-the-badge&logo=windows&logoColor=141414)](https://github.com/an1zy/prism-discord/releases)
-
-*Автономный портативный `.exe` бинарник. Скачай и запусти без установки Python.*
+<img src="assets/logo.png" alt="Логотип prism-discord" width="180" />
 
 </div>
 
 ---
 
-## ✨ Возможности и модули
+Терминальная студия для сборки эмбедов, управления профилями ботов и вебхуков, а также запуска постоянных модулей (тикеты с модальными окнами и HTML-стенограммами, AutoMod, ИИ-ассистент, приветствия, розыгрыши и выдача ролей).
 
-### 🤖 Модули ботов и автономные системы
-- **Тикет-система (Support Tickets):** Развёртывание панели тикетов в любой канал сервера в 1 клик. Поддержка **модальных всплывающих окон Discord** (формы ввода темы и описания), автоматическое создание приватных веток, пинг роли поддержки и кнопка закрытия тикета.
-- **HTML-стенограммы тикетов (Transcripts):** При нажатии на кнопку закрытия тикета бот считывает историю сообщений, генерирует красивый `.html` файл с тёмной темой Discord, отправляет его в чат тикета и дублирует в канал логов администрации.
-- **AutoMod и модерация:** Защита от спама/флуда, ссылок-приглашений, капса и банвордов. Поддержка консольных команд оператора и команд прямо в чате (`!ban`, `!kick`, `!mute`, `!unmute`, `!clear`, `!warn`, `!slowmode`).
-- **AI Чат-Ассистент:** Интеграция нейросетей (Google Gemini, OpenAI, Groq, OpenRouter) с памятью контекста диалога по пользователям.
-- **Welcomer и Авто-роли:** Автоматическая выдача роли новичкам при входе на сервер и отправка карточки приветствия с аватаром.
+## Возможности
 
-### 🎮 Интерактивные компоненты Discord
-- **Выпадающие списки (Select Menus) и кнопки:** Добавление списков выбора ролей (до 25 пунктов) или кнопок верификации к любому сообщению.
-- **Автоматические розыгрыши (Giveaways):** Запуск розыгрышей с обратным отсчётом. Бот ведёт учёт участников без дублей, сам выбирает победителя по таймеру (или досрочно по клавише `R`) и публикует объявление в канал.
-- **Модальные окна (Discord Modals):** Нативные всплывающие окна Discord для заполнения анкет и обращений без лишних вопросов в чате.
+- **Тикет-система**: развёртывание панели тикетов с модальными формами Discord, приватными ветками, пингом поддержки и экспортом `.html`-стенограммы при закрытии.
+- **AutoMod и модерация**: защита от инвайтов, флуда, капса и банвордов, плюс команды в чате (`!ban`, `!kick`, `!mute`, `!unmute`, `!clear`, `!warn`, `!slowmode`).
+- **ИИ-ассистент**: интеграция с Google Gemini, OpenAI, Groq и OpenRouter с памятью контекста по пользователям и триггерами по каналу/упоминанию.
+- **Welcomer и авто-роли**: выдача стартовой роли и отправка приветственной карточки новым участникам.
+- **Интерактивные компоненты**: кнопки, выпадающие списки (до 25 пунктов) и розыгрыши с таймером, сохраняемые в `components.json`.
+- **Фоновый режим и трей**: сворачивание слушателя в системный трей Windows (`--tray`).
 
-### 🖥️ Комфорт и фоновая работа
-- **Системный трей Windows (Tray Icon):** Возможность свернуть бота к часам Windows командой `t` или флагом `--tray`. Бот работает 24/7 в фоне, не занимая место на экране и панели задач.
-- **Командный центр оператора:** Удобный терминал с логами кликов в реальном времени, списком участников розыгрышей и модерацией.
-- **Персистентность компонентов (`components.json`):** Все кнопки и списки сохраняются на диск — бот продолжает отвечать на них даже после перезапуска программы.
-- **Двуязычный интерфейс (RU / EN):** Автоопределение языка системы или ручное переключение.
-- **5 цветовых тем оформления:** Peach Minimalist, Cyber Neon, Rose Quartz, Emerald Matrix и Monochrome.
+## Быстрый старт
 
----
+### Готовый EXE (Windows)
 
-## 🚀 Установка и быстрый старт
+Скачайте `prism_windows_x64.exe` со страницы [Releases](https://github.com/an1zy/prism-discord/releases).
 
-### Вариант 1: Автономный EXE (Рекомендуется для Windows)
-
-1. Скачайте `prism_windows_x64.exe` со страницы [Releases](https://github.com/an1zy/prism-discord/releases).
-2. Запустите двойным кликом.
-
-### Вариант 2: Запуск из исходного кода Python
+### Запуск из исходников
 
 ```bash
-# Клонирование репозитория
 git clone https://github.com/an1zy/prism-discord.git
 cd prism-discord
-
-# Установка зависимостей
 pip install -r requirements.txt
-
-# Запуск PRISM Studio
 python prism.py
 ```
 
----
-
-## ⚙️ Команды CLI и фоновый режим
-
-PRISM поддерживает быстрый запуск через аргументы командной строки:
+## Использование CLI
 
 ```bash
-# Запустить слушатель бота 24/7 в консоли
+# Запустить слушатель 24/7 в консоли
 python prism.py --listen --bot "MyBot"
 
-# Запустить слушатель сразу свёрнутым в трей Windows
+# Запустить слушатель свёрнутым в системный трей Windows
 python prism.py --listen --bot "MyBot" --tray
 
-# Предпросмотр шаблона в консоли
+# Предпросмотр и список шаблонов
 python prism.py --preview rules
-
-# Список доступных шаблонов
 python prism.py --list
 
-# Отправка шаблона через вебхук в фоне
+# Отправить шаблон через вебхук
 python prism.py --send announcement --webhook "https://discord.com/api/webhooks/..."
 ```
 
----
-
-## 🛠️ Сборка автономного бинарника
-
-Для компиляции проекта в единый `.exe` файл:
+## Сборка из исходников
 
 ```bash
 python build_exe.py
 ```
-Готовый исполняемый файл появится в папке `dist/prism_windows_x64.exe`.
 
----
-
-## 📄 Лицензия и авторство
-
-Автор: **[an1zy](https://github.com/an1zy)**.  
-Проект распространяется под свободной лицензией [MIT](LICENSE).
+Исполняемый файл появится в `dist/prism_windows_x64.exe`.

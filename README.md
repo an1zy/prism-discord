@@ -1,123 +1,71 @@
 <div align="center">
 
-<img src="assets/logo.png" alt="PRISM Logo" width="180" style="border-radius: 36px; margin-bottom: 12px;"/>
+# ● prism-discord
+### *Discord Bot Management, Interactive Embed Studio & Automation Suite*
 
-```
-    ____  ____  _________  __  ___
-   / __ \/ __ \/  _/ ___/ /  |/  /
-  / /_/ / /_/ // / \__ \ / /|_/ / 
- / ____/ _, _// / ___/ // /  / /  
-/_/   /_/ |_/___//____//_/  /_/   
-```
-
-# PRISM
-
-**Discord Bot Management & Control Suite**
-
-*A powerful terminal studio to design embeds, manage a fleet of Discord bots & webhooks, run autonomous bot modules (AutoMod, AI Assistant, Welcomer, Tickets with Modals & HTML Transcripts), manage giveaways, and assign roles via interactive buttons and select menus.*
-
-<br/>
+[![CI](https://github.com/an1zy/prism-discord/actions/workflows/build.yml/badge.svg?style=for-the-badge)](https://github.com/an1zy/prism-discord/actions/workflows/build.yml)
+[![Python](https://img.shields.io/badge/python-3.9%2B-18181b.svg?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![Platform](https://img.shields.io/badge/platform-win_|_linux_|_mac-18181b.svg?style=for-the-badge)](#)
+[![Release](https://img.shields.io/badge/release-windows_x64-18181b.svg?style=for-the-badge)](https://github.com/an1zy/prism-discord/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-18181b.svg?style=for-the-badge)](LICENSE)
 
 **English** · [Русский](README.ru.md)
 
 <br/>
 
-[![Python](https://img.shields.io/badge/Python-3.9+-EBAF8E?style=for-the-badge&logo=python&logoColor=141414)](https://www.python.org/)
-[![License](https://img.shields.io/badge/License-MIT-white?style=for-the-badge)](LICENSE)
-[![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20%7C%20macOS-1E1F22?style=for-the-badge)](#)
-[![Developer](https://img.shields.io/badge/Author-an1zy-EBAF8E?style=for-the-badge&logo=github&logoColor=141414)](https://github.com/an1zy)
-
-<br/>
-
-[![Download](https://img.shields.io/badge/DOWNLOAD_FOR_WINDOWS-prism__windows__x64.exe-EBAF8E?style=for-the-badge&logo=windows&logoColor=141414)](https://github.com/an1zy/prism-discord/releases)
-
-*Portable single-file build. Download and run, no Python installation needed.*
+<img src="assets/logo.png" alt="prism-discord logo" width="180" />
 
 </div>
 
 ---
 
-## ✨ Features & Highlights
+Terminal studio to design Discord embeds, manage bot and webhook profiles, and run persistent interactive modules (tickets with modals and HTML transcripts, AutoMod, AI assistant, welcomer, giveaways, and role selectors).
 
-### 🤖 Bot Modules & Autonomous Systems
-- **Ticket Support Engine:** Deploy interactive ticket creation panels into any channel with 1 click. Features native **Discord Modals** (popup forms with topic and detailed description fields), auto-creates private thread channels, pings staff roles, and includes a **Close Ticket** button.
-- **HTML Ticket Transcripts:** Upon closing a ticket, PRISM parses message history and exports a styled Discord-dark-themed `.html` transcript file, posts it into the ticket thread, and forwards a copy to the moderation log channel.
-- **AutoMod & Moderation Suite:** Real-time protection against server invite links, flood/spam bursts, excessive caps, and custom banned words. Includes terminal and in-chat moderation commands (`!ban`, `!kick`, `!mute`, `!unmute`, `!clear`, `!warn`, `!slowmode`).
-- **AI Chat Assistant:** Integrate conversational AI (Google Gemini, OpenAI, Groq, OpenRouter) into your server with per-user conversation memory and configurable mention/channel triggers.
-- **Welcomer & Auto-Roles:** Welcome new members with custom embed cards showing their avatar and count, and automatically grant starting roles upon joining.
+## Features
 
-### 🎮 Interactive UI Components
-- **Reaction Roles & Select Menus:** Attach Discord Select Menus (up to 25 items) and Buttons to embeds. Grant/remove roles, send ephemeral replies, or route to ticket categories.
-- **Automated Timed Giveaways:** Launch giveaways with custom countdown timers. PRISM tracks participants with duplicate prevention, draws random winners on expiry or via manual roll (`R`), and posts winner announcements.
-- **Discord Modals:** Native pop-up text entry forms that eliminate the need for multi-step bot chat questionnaires.
+- **Ticket Support Engine**: Deploy ticket panels with native Discord modals, auto-created private threads, staff pings, and a close button that exports a dark-themed `.html` transcript to the thread and log channel.
+- **AutoMod & Moderation**: Filters invite links, message floods, excessive caps, and banned words; includes in-chat moderation commands (`!ban`, `!kick`, `!mute`, `!unmute`, `!clear`, `!warn`, `!slowmode`).
+- **AI Chat Assistant**: Connects to Google Gemini, OpenAI, Groq, or OpenRouter with per-user conversation memory and channel/mention triggers.
+- **Welcomer & Auto-Roles**: Sends greeting embeds and assigns starting roles when members join.
+- **Interactive Components**: Persistent buttons (up to 5 per row), select menus (up to 25 options), and timed giveaways persisted in `components.json`.
+- **Background & Tray Mode**: Minimize the bot listener to the Windows system tray (`--tray`) for continuous operation.
 
-### 🖥️ Operator Experience & Background Service
-- **Windows System Tray Support:** Minimize the bot directly into the Windows system tray (near the clock) using command `t` or flag `--tray`. Runs 24/7 silently in the background without cluttering your taskbar.
-- **Live Operator Command Center:** Interactive terminal CLI with real-time logging, participant lists, winner rolls, and instant moderation actions.
-- **Persistent Components (`components.json`):** Buttons and select menus are saved to disk so all existing Discord messages remain fully interactive even across server or bot restarts.
-- **Bilingual Interface (RU / EN):** Auto-detects system locale with manual switching in settings.
-- **5 UI Themes:** Peach Minimalist, Cyber Neon, Rose Quartz, Emerald Matrix, and Monochrome.
+## Quick Start
 
----
+### Standalone Executable (Windows)
 
-## 🚀 Installation & Quick Start
+Download `prism_windows_x64.exe` from [Releases](https://github.com/an1zy/prism-discord/releases) and launch it directly.
 
-### Option 1: Standalone Binary (Recommended for Windows)
-
-1. Download `prism_windows_x64.exe` from [Releases](https://github.com/an1zy/prism-discord/releases).
-2. Double-click the executable to launch PRISM.
-
-### Option 2: Run from Source with Python
+### Run from Source
 
 ```bash
-# Clone the repository
 git clone https://github.com/an1zy/prism-discord.git
 cd prism-discord
-
-# Install requirements
 pip install -r requirements.txt
-
-# Run PRISM Studio
 python prism.py
 ```
 
----
-
-## ⚙️ CLI Flags & Background Service
-
-PRISM supports automated headless runs, background listeners, and tray daemons:
+## CLI Usage
 
 ```bash
-# Run 24/7 listener in the console
+# Run 24/7 listener in console
 python prism.py --listen --bot "MyBot"
 
-# Run 24/7 listener minimized directly into Windows System Tray
+# Run listener minimized to Windows system tray
 python prism.py --listen --bot "MyBot" --tray
 
-# Preview an embed template in the terminal
+# Preview or list embed presets
 python prism.py --preview rules
-
-# List all available embed templates
 python prism.py --list
 
-# Send a preset via webhook headlessly
+# Dispatch a preset via webhook
 python prism.py --send announcement --webhook "https://discord.com/api/webhooks/..."
 ```
 
----
-
-## 🛠️ Building Standalone Binary
-
-To package PRISM into a standalone `.exe`:
+## Build from Source
 
 ```bash
 python build_exe.py
 ```
-The compiled binary will be placed in `dist/prism_windows_x64.exe`.
 
----
-
-## 📄 License & Credits
-
-Created by **[an1zy](https://github.com/an1zy)**.  
-Released under the [MIT License](LICENSE).
+The standalone binary is written to `dist/prism_windows_x64.exe`.

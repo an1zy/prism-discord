@@ -68,22 +68,18 @@ def minimize_to_tray(bot_alias: str = "PRISM Bot", on_restore: Optional[Callable
     hide_console()
 
     def on_show(icon, item):
+        import contextlib
         show_console()
-        try:
+        with contextlib.suppress(Exception):
             icon.stop()
-        except Exception:
-            pass
         if on_restore:
-            try:
+            with contextlib.suppress(Exception):
                 on_restore()
-            except Exception:
-                pass
 
     def on_exit(icon, item):
-        try:
+        import contextlib
+        with contextlib.suppress(Exception):
             icon.stop()
-        except Exception:
-            pass
         os._exit(0)
 
     menu = pystray.Menu(

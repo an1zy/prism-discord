@@ -5,6 +5,7 @@ Author: an1zy (https://github.com/an1zy)
 """
 
 from __future__ import annotations
+import contextlib
 import locale
 import os
 import sys
@@ -14,11 +15,9 @@ _CURRENT_LANGUAGE = "auto"
 
 TRANSLATIONS: Dict[str, Dict[str, str]] = {
     "ru": {
-        # App Info
         "app_title": "Управление ботами & Командный центр PRISM",
         "app_subtitle": "Управление ботами • Модули • Командный центр",
-        
-        # Main Menu
+
         "menu_title": "Панель управления PRISM",
         "menu_send": "Отправить сообщение (Готовые шаблоны или своё)",
         "menu_studio": "Конструктор сообщений (Собрать эмбед и кнопки по деталям)",
@@ -33,7 +32,6 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "exit_farewell": "Спасибо за использование PRISM. До встречи!",
         "op_cancelled": "Операция отменена пользователем.",
 
-        # Send Flow
         "send_flow_title": "Отправка сообщения в Discord:",
         "send_opt_template": "Готовые шаблоны (Анонс, статус, правила, розыгрыш, патчноут, тест)",
         "send_opt_scratch": "Собрать новое сообщение с нуля (Конструктор)",
@@ -74,7 +72,6 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "prompt_tpl_name": "Введите название для нового шаблона (например: my_event)",
         "reset_confirm": "Сбросить сообщение до чистого листа?",
 
-        # Sender Selection (Fleet)
         "sender_select_title": "Выберите отправителя сообщения:",
         "sender_via_bot": "Отправить через Discord Бот (поддерживает живые кнопки и роли)",
         "sender_via_webhook": "Отправить через Webhook (быстро, только ссылки)",
@@ -88,7 +85,6 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "sender_success_bot": "✓ Сообщение успешно отправлено ботом @{bot} в канал {channel}! (ID: {id})",
         "sender_success_webhook": "✓ Сообщение успешно отправлено в Discord! (ID: {id})",
 
-        # Buttons Menu
         "buttons_title": "=== Настройка кнопок Discord (ActionRow) ===",
         "buttons_empty": "Кнопок пока нет. Вы можете прикрепить до 5 кнопок со ссылками или сценариями.",
         "buttons_add": "Добавить кнопку",
@@ -169,7 +165,6 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "exit_farewell": "Thank you for using PRISM. Have a great day!",
         "op_cancelled": "Operation cancelled by user.",
 
-        # Send Flow
         "send_flow_title": "Dispatch Message to Discord:",
         "send_opt_template": "Production Presets (Announcement, Status, Rules, Giveaway, Test)",
         "send_opt_scratch": "Build New Message from Scratch (Studio)",
@@ -210,7 +205,6 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "prompt_tpl_name": "Enter name for new template (e.g. my_event)",
         "reset_confirm": "Reset embed to clean blank slate?",
 
-        # Sender Selection (Fleet)
         "sender_select_title": "Select Message Sender Profile:",
         "sender_via_bot": "Dispatch via Discord Bot (supports live buttons & roles)",
         "sender_via_webhook": "Dispatch via Webhook (instant, link buttons only)",
@@ -224,7 +218,6 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "sender_success_bot": "✓ Message successfully dispatched by @{bot} to channel {channel}! (ID: {id})",
         "sender_success_webhook": "✓ Message successfully dispatched to Discord! (ID: {id})",
 
-        # Buttons Menu
         "buttons_title": "=== Discord Buttons & ActionRow Setup ===",
         "buttons_empty": "No buttons attached yet. You can attach up to 5 link or scenario buttons.",
         "buttons_add": "Add button",
@@ -288,14 +281,11 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
 
 
 def detect_system_language() -> str:
-    """Detects system language: returns 'ru' for Russian/CIS locales, 'en' otherwise."""
-    try:
-        loc = locale.getdefaultlocale()[0] or ""
-        loc = loc.lower()
+    """Detect system language: returns 'ru' for Russian/CIS locales, 'en' otherwise."""
+    with contextlib.suppress(ValueError, TypeError, AttributeError):
+        loc = (locale.getlocale()[0] or "").lower()
         if any(code in loc for code in ("ru", "rus", "be", "uk", "kk", "ky", "uz")):
             return "ru"
-    except Exception:
-        pass
 
     env_lang = (os.environ.get("LANG", "") + os.environ.get("LANGUAGE", "")).lower()
     if any(code in env_lang for code in ("ru", "rus", "be", "uk")):

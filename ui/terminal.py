@@ -11,12 +11,11 @@ from typing import Any, Dict, List, Optional
 from datetime import datetime, timezone
 
 if sys.platform == "win32":
+    import contextlib
     os.system("")
-    try:
+    with contextlib.suppress(AttributeError, ValueError, OSError):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
         sys.stderr.reconfigure(encoding="utf-8", errors="replace")
-    except Exception:
-        pass
 
 from rich.console import Console
 from rich.panel import Panel
@@ -179,7 +178,6 @@ def render_embed_preview(embed: Embed, username: str = "", avatar_url: str = "",
         console.print(btn_text)
         console.print("")
 
-    # Discord Select Menu Row (Action Row 2)
     if getattr(embed, "select_menu", None) and embed.select_menu.options:
         sm = embed.select_menu
         opts_preview = " • ".join(f"{o.emoji + ' ' if o.emoji else ''}{o.label}" for o in sm.options[:4])

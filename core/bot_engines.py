@@ -11,6 +11,7 @@ Author: an1zy (https://github.com/an1zy)
 from __future__ import annotations
 import asyncio
 from collections import defaultdict, deque
+import contextlib
 from dataclasses import dataclass, field, asdict
 from datetime import datetime, timezone, timedelta
 import html
@@ -128,11 +129,9 @@ class AutoModEngine:
 
         content = message.content or ""
 
-        # 1. Anti-Invite
         if self.config.anti_invite and INVITE_REGEX.search(content):
             return True, "Публикация сторонних ссылок-приглашений Discord (Anti-Invite)"
 
-        # 2. Anti-Spam / Flood (More than 4 messages within 3 seconds)
         if self.config.anti_spam:
             now = datetime.now(timezone.utc).timestamp()
             q = self._user_msg_times[message.author.id]
@@ -141,15 +140,11 @@ class AutoModEngine:
                 q.clear()
                 return True, "Слишком частая отправка сообщений (Anti-Spam / Flood)"
 
-        # 3. Anti-Caps (Length > 10 and uppercase ratio > 70%)
         if self.config.anti_caps and len(content) > 10:
             letters = [c for c in content if c.isalpha()]
-            if letters:
-                caps_ratio = sum(1 for c in letters if c.isupper()) / len(letters)
-                if caps_ratio > 0.70:
-                    return True, "Злоупотребление CAPS LOCK (Anti-Caps)"
+            if letters and (sum(1 for c in letters if c.isupper()) / len(letters)) > 0.70:
+                return True, "Злоупотребление CAPS LOCK (Anti-Caps)"
 
-        # 4. Bad Words Filter
         if self.config.bad_words:
             lower_content = content.lower()
             for bw in self.config.bad_words:
@@ -160,40 +155,35 @@ class AutoModEngine:
         return False, ""
 
     async def execute_moderation(self, message: discord.Message, reason: str, client: discord.Client):
-        try:
+        with contextlib.suppress(discord.DiscordException, OSError):
             await message.delete()
-        except Exception:
-            pass
 
-        # Warn user
         if self.config.warn_in_chat:
-            try:
+            with contextlib.suppress(discord.DiscordException, OSError):
                 warn_msg = await message.channel.send(
                     f"⚠️ {message.author.mention}, ваше сообщение удалено: **{reason}**."
                 )
                 await asyncio.sleep(6)
                 await warn_msg.delete()
-            except Exception:
-                pass
 
-        # Send audit log embed
-        if self.config.log_channel_id:
-            try:
-                log_ch = client.get_channel(self.config.log_channel_id) or await client.fetch_channel(self.config.log_channel_id)
-                if log_ch and isinstance(log_ch, discord.TextChannel):
-                    log_embed = discord.Embed(
-                        title="🛡️ PRISM AutoMod • Нарушение правил",
-                        color=0xED4245,
-                        timestamp=datetime.now(timezone.utc),
-                    )
-                    log_embed.add_field(name="Пользователь", value=f"{message.author.mention} (`{message.author.id}`)", inline=True)
-                    log_embed.add_field(name="Канал", value=message.channel.mention, inline=True)
-                    log_embed.add_field(name="Причина", value=f"`{reason}`", inline=False)
-                    if message.content:
-                        log_embed.add_field(name="Текст сообщения", value=f"```{message.content[:800]}```", inline=False)
-                    await log_ch.send(embed=log_embed)
-            except Exception as le:
-                console.print(f"[#ED4245]Ошибка отправки лога модерации: {le}[/]")
+        if not self.config.log_channel_id:
+            return
+        try:
+            log_ch = client.get_channel(self.config.log_channel_id) or await client.fetch_channel(self.config.log_channel_id)
+            if log_ch and isinstance(log_ch, discord.TextChannel):
+                log_embed = discord.Embed(
+                    title="🛡️ PRISM AutoMod • Нарушение правил",
+                    color=0xED4245,
+                    timestamp=datetime.now(timezone.utc),
+                )
+                log_embed.add_field(name="Пользователь", value=f"{message.author.mention} (`{message.author.id}`)", inline=True)
+                log_embed.add_field(name="Канал", value=message.channel.mention, inline=True)
+                log_embed.add_field(name="Причина", value=f"`{reason}`", inline=False)
+                if message.content:
+                    log_embed.add_field(name="Текст сообщения", value=f"```{message.content[:800]}```", inline=False)
+                await log_ch.send(embed=log_embed)
+        except Exception as le:
+            console.print(f"[#ED4245]Ошибка отправки лога модерации: {le}[/]")
 
 
 # --- 3. AI Assistant Engine ---
@@ -226,79 +216,63 @@ class AIAssistantEngine:
         loop = asyncio.get_event_loop()
         return await loop.run_in_executor(None, self._sync_generate, user_id, user_prompt)
 
+    def _generate_gemini(self, user_id: int, prompt: str, api_key: str, model: str, sys_prompt: str, user_hist: List[Dict[str, str]]) -> str:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+        contents = [{"role": h["role"], "parts": [{"text": h["text"]}]} for h in user_hist]
+        contents.append({"role": "user", "parts": [{"text": f"System context: {sys_prompt}\nUser: {prompt}"}]})
+        req = urllib.request.Request(
+            url,
+            data=json.dumps({"contents": contents}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                cand = json.loads(resp.read().decode("utf-8")).get("candidates", [])
+                if cand:
+                    reply = cand[0].get("content", {}).get("parts", [{}])[0].get("text", "")
+                    self._history[user_id].append({"role": "user", "text": prompt})
+                    self._history[user_id].append({"role": "model", "text": reply})
+                    return reply.strip()
+        except Exception as e:
+            return f"⚠️ Ошибка Gemini AI: {e}"
+        return "Не удалось получить ответ от нейросети."
+
     def _sync_generate(self, user_id: int, prompt: str) -> str:
         provider = self.config.provider.lower()
         api_key = self.config.api_key.strip()
         model = self.config.model.strip() or "gemini-1.5-flash"
         sys_prompt = self.config.system_prompt or "You are a helpful Discord assistant."
-
-        # Keep last 6 exchanges
         user_hist = self._history[user_id][-6:]
 
         if provider == "gemini":
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
-            contents = []
-            for h in user_hist:
-                contents.append({"role": h["role"], "parts": [{"text": h["text"]}]})
-            contents.append({"role": "user", "parts": [{"text": f"System context: {sys_prompt}\nUser: {prompt}"}]})
+            return self._generate_gemini(user_id, prompt, api_key, model, sys_prompt, user_hist)
 
-            payload = {"contents": contents}
-            data = json.dumps(payload).encode("utf-8")
-            req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
+        endpoints = {
+            "openrouter": "https://openrouter.ai/api/v1/chat/completions",
+            "groq": "https://api.groq.com/openai/v1/chat/completions",
+        }
+        url = endpoints.get(provider, "https://api.openai.com/v1/chat/completions")
+        messages = [{"role": "system", "content": sys_prompt}]
+        for h in user_hist:
+            r = "assistant" if h["role"] in ("assistant", "model") else "user"
+            messages.append({"role": r, "content": h["text"]})
+        messages.append({"role": "user", "content": prompt})
 
-            try:
-                with urllib.request.urlopen(req, timeout=15) as resp:
-                    res_json = json.loads(resp.read().decode("utf-8"))
-                    cand = res_json.get("candidates", [])
-                    if cand:
-                        reply = cand[0].get("content", {}).get("parts", [{}])[0].get("text", "")
-                        self._history[user_id].append({"role": "user", "text": prompt})
-                        self._history[user_id].append({"role": "model", "text": reply})
-                        return reply.strip()
-            except Exception as e:
-                return f"⚠️ Ошибка Gemini AI: {e}"
-
-        else:
-            # OpenAI / OpenRouter / Groq compatible endpoint
-            if provider == "openrouter":
-                url = "https://openrouter.ai/api/v1/chat/completions"
-            elif provider == "groq":
-                url = "https://api.groq.com/openai/v1/chat/completions"
-            else:
-                url = "https://api.openai.com/v1/chat/completions"
-
-            messages = [{"role": "system", "content": sys_prompt}]
-            for h in user_hist:
-                r = "assistant" if h["role"] in ("assistant", "model") else "user"
-                messages.append({"role": r, "content": h["text"]})
-            messages.append({"role": "user", "content": prompt})
-
-            payload = {
-                "model": model,
-                "messages": messages,
-                "max_tokens": 800,
-            }
-            data = json.dumps(payload).encode("utf-8")
-            req = urllib.request.Request(
-                url,
-                data=data,
-                headers={
-                    "Content-Type": "application/json",
-                    "Authorization": f"Bearer {api_key}",
-                }
-            )
-
-            try:
-                with urllib.request.urlopen(req, timeout=15) as resp:
-                    res_json = json.loads(resp.read().decode("utf-8"))
-                    choices = res_json.get("choices", [])
-                    if choices:
-                        reply = choices[0].get("message", {}).get("content", "")
-                        self._history[user_id].append({"role": "user", "text": prompt})
-                        self._history[user_id].append({"role": "assistant", "text": reply})
-                        return reply.strip()
-            except Exception as e:
-                return f"⚠️ Ошибка AI API ({provider}): {e}"
+        req = urllib.request.Request(
+            url,
+            data=json.dumps({"model": model, "messages": messages, "max_tokens": 800}).encode("utf-8"),
+            headers={"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"},
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                choices = json.loads(resp.read().decode("utf-8")).get("choices", [])
+                if choices:
+                    reply = choices[0].get("message", {}).get("content", "")
+                    self._history[user_id].append({"role": "user", "text": prompt})
+                    self._history[user_id].append({"role": "assistant", "text": reply})
+                    return reply.strip()
+        except Exception as e:
+            return f"⚠️ Ошибка AI API ({provider}): {e}"
 
         return "Не удалось получить ответ от нейросети."
 
@@ -499,10 +473,8 @@ class TicketEngine:
             except Exception:
                 thread = await ch.create_thread(name=thread_name, auto_archive_duration=1440)
 
-            try:
+            with contextlib.suppress(discord.DiscordException, OSError):
                 await thread.add_user(user)
-            except Exception:
-                pass
 
             staff_mention = f"<@&{self.config.support_role_id}> " if self.config.support_role_id else ""
 
@@ -534,11 +506,9 @@ class TicketEngine:
     async def generate_ticket_transcript(thread: discord.Thread) -> Tuple[str, io.BytesIO]:
         """Generates an HTML transcript file of all messages in the thread."""
         messages = []
-        try:
+        with contextlib.suppress(discord.DiscordException, OSError):
             async for m in thread.history(limit=500, oldest_first=True):
                 messages.append(m)
-        except Exception:
-            pass
 
         def esc(s: str) -> str:
             return html.escape(s or "")
@@ -615,10 +585,8 @@ class TicketEngine:
         clean_name = re.sub(r'[^a-zA-Z0-9_\-\u0400-\u04FF]', '_', thread.name)
         filename = f"transcript-{clean_name}-{int(datetime.now().timestamp())}.html"
         file_path = TRANSCRIPTS_DIR / filename
-        try:
+        with contextlib.suppress(OSError):
             file_path.write_text(full_html, encoding="utf-8")
-        except Exception:
-            pass
 
         buf = io.BytesIO(full_html.encode("utf-8"))
         buf.seek(0)

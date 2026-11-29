@@ -7,6 +7,7 @@ Author: an1zy (https://github.com/an1zy)
 
 from __future__ import annotations
 import asyncio
+import contextlib
 from datetime import datetime, timezone, timedelta
 import os
 import random
@@ -329,7 +330,6 @@ class PrismInteractiveListener:
                 if b.custom_id:
                     self.target_buttons[b.custom_id] = b
 
-        # Load Bot Engines configuration
         raw_cfg = storage.get_bot_engines_config(self.bot_alias)
         self.engine_settings = BotEngineSettings.from_dict(raw_cfg) if raw_cfg else BotEngineSettings(bot_alias=self.bot_alias)
         self.automod = AutoModEngine(self.engine_settings.automod)
@@ -338,48 +338,40 @@ class PrismInteractiveListener:
         self.tickets = TicketEngine(self.engine_settings.tickets)
         self.mod = ModerationEngine()
 
+    async def _finish_giveaway(self, g: Dict[str, Any]) -> None:
+        cid = g.get("custom_id")
+        participants = g.get("participants", [])
+        prize = g.get("prize", "Discord Nitro")
+        w_count = int(g.get("winners_count", 1))
+        winners = random.sample(participants, min(len(participants), w_count)) if participants else []
+
+        storage.mark_giveaway_ended(cid, winners)
+
+        ch_id = g.get("channel_id") or self.channel_id
+        if ch_id and self.client and not self.client.is_closed():
+            try:
+                ch = self.client.get_channel(ch_id) or await self.client.fetch_channel(ch_id)
+                if ch and winners:
+                    mentions = ", ".join(f"<@{w['user_id']}>" for w in winners)
+                    await ch.send(t("bot_giveaway_ended_title", prize=prize, mentions=mentions))
+                elif ch:
+                    await ch.send(t("bot_giveaway_ended_empty"))
+            except Exception as ann_err:
+                console.print(f"[#ED4245]Ошибка отправки объявления победителя: {escape(str(ann_err))}[/]")
+
+        console.print("\n[bold #57F287]ТАЙМЕР РОЗЫГРЫША ИСТЁК![/]")
+        for w in winners:
+            console.print(f"  [bold white]Победитель:[/] @{w['username']} (ID: {w['user_id']}) • Приз: {prize}")
+
     async def _timer_worker(self):
         """Background task checking if any active timed giveaway should finish."""
         while self.is_running:
-            try:
-                active_g = storage.list_active_giveaways()
+            with contextlib.suppress(Exception):
                 now_iso = datetime.now(timezone.utc).isoformat()
-                for g in active_g:
+                for g in storage.list_active_giveaways():
                     end_time = g.get("end_time")
-                    cid = g.get("custom_id")
-                    if end_time and end_time <= now_iso and cid:
-                        participants = g.get("participants", [])
-                        prize = g.get("prize", "Discord Nitro")
-                        w_count = int(g.get("winners_count", 1))
-
-                        if participants:
-                            winners = random.sample(participants, min(len(participants), w_count))
-                        else:
-                            winners = []
-
-                        # Mark ended so it won't roll again
-                        storage.mark_giveaway_ended(cid, winners)
-
-                        # Announce in Discord channel if bot connected
-                        ch_id = g.get("channel_id") or self.channel_id
-                        if ch_id and self.client and not self.client.is_closed():
-                            try:
-                                ch = self.client.get_channel(ch_id) or await self.client.fetch_channel(ch_id)
-                                if ch and winners:
-                                    mentions = ", ".join(f"<@{w['user_id']}>" for w in winners)
-                                    announcement = t("bot_giveaway_ended_title", prize=prize, mentions=mentions)
-                                    await ch.send(announcement)
-                                elif ch and not winners:
-                                    await ch.send(t("bot_giveaway_ended_empty"))
-                            except Exception as ann_err:
-                                console.print(f"[#ED4245]Ошибка отправки объявления победителя: {escape(str(ann_err))}[/]")
-
-                        # Console announcement
-                        console.print(f"\n[bold #57F287]🏆 ТАЙМЕР РОЗЫГРЫША ИСТЁК![/]")
-                        for w in winners:
-                            console.print(f"  [bold white]Победитель:[/] @{w['username']} (ID: {w['user_id']}) • Приз: {prize}")
-            except Exception:
-                pass
+                    if end_time and end_time <= now_iso and g.get("custom_id"):
+                        await self._finish_giveaway(g)
             await asyncio.sleep(5.0)
 
     def _setup_events(self, client: discord.Client):
@@ -418,10 +410,8 @@ class PrismInteractiveListener:
                         args = parts[1:]
 
                         async def send_mod_reply(txt: str):
-                            try:
+                            with contextlib.suppress(discord.DiscordException, OSError):
                                 await message.reply(txt, mention_author=True)
-                            except Exception:
-                                pass
 
                         def parse_user_id(val: str) -> Optional[int]:
                             clean = val.replace("<@", "").replace(">", "").replace("!", "")
@@ -484,17 +474,13 @@ class PrismInteractiveListener:
                         elif cmd in ("clear", "purge", "очистить"):
                             count = int(args[0]) if args and args[0].isdigit() else 10
                             if isinstance(message.channel, discord.TextChannel):
-                                try:
+                                with contextlib.suppress(discord.DiscordException, OSError):
                                     await message.delete()
-                                except Exception:
-                                    pass
                                 ok, deleted_count, msg = await ModerationEngine.purge_channel(message.channel, count)
-                                cfm = await message.channel.send(f"🧹 Очищено {deleted_count} сообщений.")
+                                cfm = await message.channel.send(f"Очищено {deleted_count} сообщений.")
                                 await asyncio.sleep(4)
-                                try:
+                                with contextlib.suppress(discord.DiscordException, OSError):
                                     await cfm.delete()
-                                except Exception:
-                                    pass
                             return
 
                         elif cmd in ("warn", "варн"):
@@ -580,11 +566,9 @@ class PrismInteractiveListener:
                     # If modal fails, fall back to defer and direct creation
 
             # Immediately acknowledge other interactions to eliminate "Приложение не ответило вовремя"
-            try:
+            with contextlib.suppress(discord.DiscordException, OSError):
                 if not interaction.response.is_done():
                     await interaction.response.defer(ephemeral=True)
-            except Exception:
-                pass
 
             async def reply_ephemeral(text: str) -> None:
                 try:
@@ -607,17 +591,15 @@ class PrismInteractiveListener:
 
                             log_id = self.tickets.config.log_channel_id or self.automod.config.log_channel_id
                             if log_id and client:
-                                try:
+                                with contextlib.suppress(discord.DiscordException, OSError):
                                     log_ch = client.get_channel(log_id) or await client.fetch_channel(log_id)
                                     if isinstance(log_ch, discord.TextChannel):
                                         buf.seek(0)
                                         log_file = discord.File(buf, filename=fname)
                                         await log_ch.send(
-                                            f"📁 **Архив тикета:** `#{interaction.channel.name}` (Закрыл: @{interaction.user.name})",
+                                            f"Архив тикета: `#{interaction.channel.name}` (Закрыл: @{interaction.user.name})",
                                             file=log_file,
                                         )
-                                except Exception:
-                                    pass
 
                             await interaction.channel.edit(archived=True, locked=True)
                         except Exception as e:
@@ -783,15 +765,11 @@ class PrismInteractiveListener:
             intents.guilds = True
             intents.messages = True
             if use_privileged:
-                try:
+                with contextlib.suppress(AttributeError):
                     intents.message_content = True
-                except Exception:
-                    pass
                 if self.welcomer.config.enabled:
-                    try:
+                    with contextlib.suppress(AttributeError):
                         intents.members = True
-                    except Exception:
-                        pass
 
             self.client = discord.Client(intents=intents)
             self._setup_events(self.client)
@@ -858,11 +836,9 @@ def stop_background_listener() -> None:
     if _active_listener:
         _active_listener.is_running = False
         if _active_listener.client and not _active_listener.client.is_closed():
-            try:
+            with contextlib.suppress(RuntimeError):
                 if _active_loop and _active_loop.is_running():
                     asyncio.run_coroutine_threadsafe(_active_listener.client.close(), _active_loop)
-            except Exception:
-                pass
     _active_listener = None
 
 

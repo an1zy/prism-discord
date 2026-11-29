@@ -841,7 +841,6 @@ def action_live_giveaways_menu() -> None:
         Prompt.ask(f"\n{t('press_enter')}")
         return
 
-    # Load active giveaway or default template
     giveaway_emb = storage.load_template("giveaway")
     run_interactive_dashboard(token, embed=giveaway_emb, channel_id=channel_id, bot_alias=bot_alias)
 

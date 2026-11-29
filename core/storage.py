@@ -186,11 +186,10 @@ class StorageManager:
         if lang == "en":
             en_file = TEMPLATES_DIR / f"{clean_name}_en.json"
             if en_file.exists():
-                try:
+                import contextlib
+                with contextlib.suppress(OSError, ValueError):
                     data = json.loads(en_file.read_text(encoding="utf-8"))
                     return Embed.from_dict(data)
-                except Exception:
-                    pass
 
         file_path = TEMPLATES_DIR / f"{clean_name}.json"
         if not file_path.exists():
@@ -292,12 +291,11 @@ class StorageManager:
         HISTORY_FILE.write_text(json.dumps(items, indent=2, ensure_ascii=False), encoding="utf-8")
 
     def delete_history_item(self, message_id: str) -> None:
-        try:
+        import contextlib
+        with contextlib.suppress(OSError, ValueError):
             items: List[Dict[str, Any]] = json.loads(HISTORY_FILE.read_text(encoding="utf-8"))
             items = [it for it in items if str(it.get("id")) != str(message_id)]
             HISTORY_FILE.write_text(json.dumps(items, indent=2, ensure_ascii=False), encoding="utf-8")
-        except Exception:
-            pass
 
     # --- Moderation & Warnings ---
 
@@ -370,10 +368,9 @@ class StorageManager:
 
         data["buttons"] = btns
         data["options"] = opts
-        try:
+        import contextlib
+        with contextlib.suppress(OSError):
             COMPONENTS_FILE.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
-        except Exception:
-            pass
 
     def get_component_button(self, custom_id: str) -> Optional[Dict[str, Any]]:
         return self.get_components().get("buttons", {}).get(custom_id)
